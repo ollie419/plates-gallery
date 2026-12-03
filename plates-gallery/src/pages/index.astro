@@ -560,17 +560,8 @@ function setSpinState(state) {
 
 function updateSpinButton() {
   const state = getSpinState();
-  const now = Date.now();
-  if (state.lockedUntil > now) {
-    spinBtn.style.display = 'none';
-    spinCaption.style.display = 'none';
-    return;
-  }
-  if (state.count >= MAX_SPINS) {
-    setSpinState({ count: 0, lockedUntil: now + COOLDOWN_MS });
-    spinBtn.style.display = 'none';
-    spinCaption.style.display = 'none';
-    return;
+  if (state.count >= MAX_SPINS && state.lockedUntil <= Date.now()) {
+    setSpinState({ count: 0, lockedUntil: 0 });
   }
   spinBtn.style.display = 'block';
   spinCaption.style.display = 'block';
@@ -633,10 +624,20 @@ function spinReel(images, done) {
   });
 }
 
+const IG_URL = 'https://instagram.com/ollie______a';
+
 spinBtn.addEventListener('click', () => {
-  const state = getSpinState();
+  let state = getSpinState();
   const now = Date.now();
-  if (state.lockedUntil > now || state.count >= MAX_SPINS) return;
+
+  if (state.count >= MAX_SPINS) {
+    if (state.lockedUntil > now) {
+      window.location.href = IG_URL; // 11th click
+      return;
+    }
+    state = { count: 0, lockedUntil: 0 };
+    setSpinState(state);
+  }
 
   const images = getGalleryImages();
   if (!images || images.length === 0) return;
@@ -644,7 +645,8 @@ spinBtn.addEventListener('click', () => {
   spinBtn.disabled = true;
   spinReel(images, () => {
     spinBtn.disabled = false;
-    setSpinState({ count: state.count + 1, lockedUntil: 0 });
+    const count = state.count + 1;
+    setSpinState({ count, lockedUntil: count >= MAX_SPINS ? Date.now() + COOLDOWN_MS : 0 });
     updateSpinButton();
   });
 });
